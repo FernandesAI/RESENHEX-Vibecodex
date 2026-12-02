@@ -10,7 +10,7 @@ Two tools keep the relationship healthy:
 
 ```bash
 make sync-upstream              # rebase locally
-make sync-upstream --open-pr    # additionally push and open a sync PR
+make sync-upstream-open-pr       # additionally push and open a sync PR
 ```
 
 What it does:
@@ -50,7 +50,7 @@ change; do not resolve the conflict in favor of the fork.
 When you want the PR opened for you:
 
 ```bash
-make sync-upstream --open-pr
+make sync-upstream-open-pr
 ```
 
 This pushes `sync/upstream-<short-sha>` and opens a PR against `main` using
