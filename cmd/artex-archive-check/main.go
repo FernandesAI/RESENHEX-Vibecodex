@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/Autumn-27/artex/archivestore"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/archivestore"
 )
 
 func main() {

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 )
 
 // offlineResolver answers sandbox policy lookups from answers, without the
