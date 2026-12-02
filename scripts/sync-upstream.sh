@@ -41,7 +41,9 @@ if in_progress_rebase; then
   git rebase --abort
 fi
 
-[ -z "$(git status --porcelain)" ] || die "working tree not clean; commit or stash first"
+# Tracked-file changes block a rebase; untracked generated reports under
+# docs/sync/ do not.
+[ -z "$(git status --porcelain -uno)" ] || die "working tree not clean; commit or stash first"
 
 # Fetch upstream by remote name when present, otherwise by URL.
 if git remote get-url upstream >/dev/null 2>&1; then
