@@ -63,11 +63,23 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 # content_equal <fork-path> <upstream-path>: equality after rename
-# normalization. Both must exist in their respective trees.
+# normalization. Both must exist in their respective trees. For Go files,
+# fall back to gofmt-normalized comparison so that import realignment from
+# the longer module path (docs/migration.md) is not counted as drift.
 content_equal() {
   git show "HEAD:$1" 2>/dev/null | normalize > "$tmp/fork" || return 2
   git show "$UPSTREAM_SHA:$2" 2>/dev/null | normalize > "$tmp/up" || return 2
-  cmp -s "$tmp/fork" "$tmp/up"
+  cmp -s "$tmp/fork" "$tmp/up" && return 0
+  case "$1" in
+    *.go)
+      gofmt "$tmp/fork" > "$tmp/fork.f" 2>/dev/null || return 1
+      gofmt "$tmp/up" > "$tmp/up.f" 2>/dev/null || return 1
+      cmp -s "$tmp/fork.f" "$tmp/up.f"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
 }
 
 drift=0
