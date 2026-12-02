@@ -10,9 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 )
 
 type captureToolsLLM struct {

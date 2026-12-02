@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 )
 
 func TestRecordFactInputSchemaUpgrade(t *testing.T) {

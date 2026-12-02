@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // Target-gate opt-in flag, pins and decisions over the real mux and the real

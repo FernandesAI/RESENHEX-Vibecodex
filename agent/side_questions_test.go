@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
-	"github.com/FernandesAI/RESENHEX-Vibecodex/sidequestion"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sidequestion"
 )
 
 type sideAgentProvider struct {

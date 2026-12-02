@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // Usage reported by one failed attempt, and by a successful one. A stream

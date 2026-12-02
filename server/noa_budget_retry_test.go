@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/Autumn-27/norma/harness"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 )
 
 // A NOA budget refusal is deterministic: the engine must not rerun the intent,

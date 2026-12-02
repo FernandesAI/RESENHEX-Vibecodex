@@ -6,8 +6,8 @@ import (
 	"iter"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 type failingProvider struct{ err error }

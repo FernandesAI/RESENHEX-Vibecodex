@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // stopReasonProvider ends a streamed call with the given stop reason and no

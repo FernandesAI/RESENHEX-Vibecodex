@@ -5,13 +5,13 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
-	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
-	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	"github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 )
 
 // Exercise the actual SDK event -> hook -> execution -> result path. No real

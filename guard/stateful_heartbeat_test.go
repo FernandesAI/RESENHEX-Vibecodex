@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	"github.com/Autumn-27/norma/hook"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 )
 
 func TestGuardPrePostHooksRefreshStatefulLeaseHeartbeat(t *testing.T) {
