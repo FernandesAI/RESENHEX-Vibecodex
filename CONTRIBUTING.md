@@ -41,7 +41,7 @@ Or use the automation (see [docs/sync/README.md](docs/sync/README.md)):
 
 ```bash
 make sync-upstream              # rebase onto upstream/main locally
-make sync-upstream --open-pr    # additionally push and open a sync PR
+make sync-upstream-open-pr       # additionally push and open a sync PR
 scripts/check-drift.sh          # report divergence from upstream
 ```
 
