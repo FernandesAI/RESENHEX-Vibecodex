@@ -9,9 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // captureToolNamesProvider records the tool names offered to the model on its

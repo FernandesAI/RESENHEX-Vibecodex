@@ -15,10 +15,10 @@ import (
 	"sync/atomic"
 	"testing"
 
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 // Step 2.1: the WebFetch tool of every agent kind connects through the pinned

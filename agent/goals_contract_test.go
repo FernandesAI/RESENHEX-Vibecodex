@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // scriptedDecomposerProvider replays a sequence of scripted stream turns and

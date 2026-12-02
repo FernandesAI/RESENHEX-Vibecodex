@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Autumn-27/norma/llm"
+	"github.com/Autumn-27/norma/transcript"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
-	"github.com/Autumn-27/norma/llm"
-	"github.com/Autumn-27/norma/transcript"
 )
 
 // Full chain against a real PG: Recorder → norma provider → capturing transport

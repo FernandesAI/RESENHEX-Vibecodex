@@ -10,10 +10,10 @@ import (
 	"sync/atomic"
 	"testing"
 
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 // sandboxRequired puts the process in ARTEX_SANDBOX=required mode for one test.

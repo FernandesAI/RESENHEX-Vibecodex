@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
-	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
-	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	"github.com/Autumn-27/norma/agentcore"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 )
 
 // ChatAgent is the generic, task-independent conversational runner behind the chat

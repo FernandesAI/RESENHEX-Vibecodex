@@ -18,6 +18,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	actool "github.com/Autumn-27/norma/tool"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/config"
 	pgdb "github.com/FernandesAI/RESENHEX-Vibecodex/db"
@@ -27,7 +28,6 @@ import (
 	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/traffic"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/traffic/rewrite"
-	actool "github.com/Autumn-27/norma/tool"
 )
 
 // Task is one engagement: a description + goal + its own exploration store,

@@ -19,8 +19,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	"github.com/Autumn-27/norma/hook"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 )
 
 // AuditEntry records one gated tool call.

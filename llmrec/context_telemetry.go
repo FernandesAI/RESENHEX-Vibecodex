@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // ContextTelemetryEnv switches per-call context size telemetry into llm_context.

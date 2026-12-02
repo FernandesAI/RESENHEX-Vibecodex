@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 )
 
 // TestSandboxWebFetchBlocksNonScopeIP verifies that in ARTEX_SANDBOX=required

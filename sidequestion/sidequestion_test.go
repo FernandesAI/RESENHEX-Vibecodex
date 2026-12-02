@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/llmpool"
 	"github.com/Autumn-27/norma/harness"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/llmpool"
 )
 
 type fakeProvider struct {

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 )
 
 // Root test of the command-output spill. The agent turned <run dir>/cmd-output into

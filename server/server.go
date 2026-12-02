@@ -25,6 +25,9 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/Autumn-27/norma/llm"
+	actool "github.com/Autumn-27/norma/tool"
+	"github.com/Autumn-27/norma/transcript"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/archivestore"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
@@ -34,9 +37,6 @@ import (
 	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/report"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/traffic"
-	"github.com/Autumn-27/norma/llm"
-	actool "github.com/Autumn-27/norma/tool"
-	"github.com/Autumn-27/norma/transcript"
 )
 
 // BuildVersion is the backend application version, injected from cmd/resenhex-vibecodex at

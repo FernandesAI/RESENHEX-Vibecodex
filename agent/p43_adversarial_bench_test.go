@@ -16,10 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Autumn-27/norma/llm"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/evidence"
 	"github.com/FernandesAI/RESENHEX-Vibecodex/traffic"
-	"github.com/Autumn-27/norma/llm"
 )
 
 // scriptedStep returns the assistant message and stop reason for one Complete() turn.

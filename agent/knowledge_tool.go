@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/knowledge"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/knowledge"
 )
 
 // knowledgeLookup is a read-only taxonomy lookup shared by the planner and the

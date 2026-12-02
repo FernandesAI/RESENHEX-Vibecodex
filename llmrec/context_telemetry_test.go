@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	"github.com/Autumn-27/norma/llm"
 	"github.com/Autumn-27/norma/transcript"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 type syntheticTelemetryProvider struct {

@@ -11,9 +11,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // scanMaxFileBytes caps the scanner output file read by ingest_scan_output.
