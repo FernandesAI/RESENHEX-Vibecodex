@@ -257,3 +257,38 @@ jobs:
           python-version: "3.12"
       - run: python3 scripts/posture_check_test.py
       - run: python3 -m unittest discover -s scripts/benchmark -p 'test_*.py' -v
+
+  # Fork-only job (PR-002): enforce the additive-only contract against
+  # upstream BaaRai/ARTEX. Drift outside scripts/drift-allowlist.txt fails
+  # the build; a conflicting upstream rebase is allowed to fail but its
+  # conflict report is uploaded as an artifact.
+  sync-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: drift check outside the allowlist (enforcement)
+        run: |
+          git config user.name "vibecodex-sync"
+          git config user.email "noreply@users.noreply.github.com"
+          bash scripts/check-drift.sh --report
+      - name: rebase attempt against upstream (allowed to conflict)
+        id: sync
+        continue-on-error: true
+        run: |
+          git config user.name "vibecodex-sync"
+          git config user.email "noreply@users.noreply.github.com"
+          bash scripts/sync-upstream.sh
+      - name: upload conflict report
+        if: steps.sync.outcome == 'failure'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sync-conflicts
+          path: docs/sync/conflicts-*.md
+          if-no-files-found: ignore
+      - name: job summary
+        if: always()
+        run: |
+          sha="$(git ls-remote https://github.com/BaaRai/ARTEX.git refs/heads/main | cut -f1)"
+          echo "upstream: ${sha} | drift: see check-drift step above" >> "$GITHUB_STEP_SUMMARY"
