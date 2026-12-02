@@ -1,0 +1,56 @@
+# Fork-owned paths exempt from upstream drift enforcement.
+# One glob per line. Bash-style case patterns; '#' starts a comment.
+#
+# Rules (docs/sync/README.md):
+#   - Files listed here may legitimately differ from upstream because the
+#     fork owns them (renames, new capability layer, fork automation).
+#   - A new path is added by the PR that introduces it, with a one-line
+#     justification in that PR's body. Never relax this list to make a
+#     drift failure go away.
+
+# Fork-only capability layer (FORK-001).
+internal/vibecodex/**
+
+# Renamed primary command (upstream: cmd/artex/).
+cmd/resenhex-vibecodex/**
+
+# Fork docs.
+docs/vibecodex.md
+docs/migration.md
+docs/sync/**
+README.md
+ROADMAP.md
+CONTRIBUTING.md
+
+# Fork build/automation surface (renamed binary, image, module).
+Makefile
+build.sh
+install.sh
+update.sh
+dev.sh
+Dockerfile
+Dockerfile.runner
+Dockerfile.worker
+Dockerfile.egress-proxy
+docker-compose.yml
+go.mod
+go.sum
+LICENSE
+
+# Fork sync automation (introduced by PR-002).
+scripts/check-drift.sh
+scripts/sync-upstream.sh
+scripts/drift-allowlist.txt
+.github/upstream-sync-template.md
+.github/workflows/**
+
+# Upstream files that carry only FORK-001's mechanical rename edits
+# (binary name, cmd path, image title); justified in the PR-002 body.
+docs/OPS.md
+egress-guard/export-scope.sh
+sidequestion/CONTEXT_BUDGET.md
+scripts/rotate-secrets.sh
+scripts/verify.sh
+server/buildinfo.go
+server/webui_stub.go
+server/server.go
