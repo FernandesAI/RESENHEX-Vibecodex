@@ -13,8 +13,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/evidence"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/evidence"
 )
 
 const (

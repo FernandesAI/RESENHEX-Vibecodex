@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/Autumn-27/artex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // Initialize an explicitly configured fresh database before taking the same

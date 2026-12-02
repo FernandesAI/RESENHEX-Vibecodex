@@ -25,21 +25,21 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/archivestore"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/llmpool"
-	"github.com/Autumn-27/artex/llmrec"
-	"github.com/Autumn-27/artex/report"
-	"github.com/Autumn-27/artex/traffic"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/archivestore"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/egress"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/llmpool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/report"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/traffic"
 	"github.com/Autumn-27/norma/llm"
 	actool "github.com/Autumn-27/norma/tool"
 	"github.com/Autumn-27/norma/transcript"
 )
 
-// BuildVersion is the backend application version, injected from cmd/artex at
+// BuildVersion is the backend application version, injected from cmd/resenhex-vibecodex at
 // startup (which in turn gets it from -ldflags "-X main.version=<tag>").
 // Defaults to "dev" for local builds. Exposed to the frontend via GET /api/health.
 var BuildVersion = "dev"

@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/intercept"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/egress"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 	actool "github.com/Autumn-27/norma/tool"
 )
 

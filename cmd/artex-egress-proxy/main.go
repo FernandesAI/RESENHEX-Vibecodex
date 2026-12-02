@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 )
 
 func envInt(name string, def int) int {

@@ -13,7 +13,7 @@
 #                   EGRESS_MODE=enforce set explicitly: with EGRESS_MODE unset, empty
 #                   scope lists make egress-guard fall back to monitor and block nothing.
 #   COMMAND         how to run the artex binary
-#                   (default: docker compose exec -T artex /app/artex)
+#                   (default: docker compose exec -T artex /app/resenhex-vibecodex)
 #
 # Guarantees:
 #   1. The lists are replaced only after the whole export was read and checked:
@@ -30,7 +30,7 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 LISTS="$DIR/lists"
 TASKS=""
 ALLOW_EMPTY=0
-CMD=(docker compose exec -T artex /app/artex)
+CMD=(docker compose exec -T artex /app/resenhex-vibecodex)
 
 usage() {
   sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
