@@ -78,27 +78,28 @@ echo "drift: fork $(git rev-parse --short HEAD) vs upstream ${SHORT}"
 echo
 
 echo "## Changed in both"
-changed="$(git diff --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' '{print $3}')"
+changed="$(git diff --no-renames --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' '{print $3}')"
 if [ -z "$changed" ]; then
   echo "  (none)"
   echo "(none)" >> "$report"
 fi
 for f in $changed; do
+  if ! git cat-file -e "$UPSTREAM_SHA:$f" 2>/dev/null || ! git cat-file -e "HEAD:$f" 2>/dev/null; then
+    echo "  → $f (renamed or removed on one side)"
+    echo "- $f (renamed or removed on one side)" >> "$report"
+    continue
+  fi
   if match_allowlist "$f"; then
     line="  ✓ $f (allowlisted)"
-    tag="allowed"
   elif content_equal "$f" "$f"; then
     line="  ✓ $f (rename-equivalent)"
-    tag="rename-equivalent"
   else
-    a="$(git diff --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' -v p="$f" '$3==p{print "+"$1" -"$2}')"
+    a="$(git diff --no-renames --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' -v p="$f" '$3==p{print "+"$1" -"$2}')"
     line="  ⚠ drift $f ($a vs upstream)"
-    tag="drift"
     drift=$((drift + 1))
   fi
   echo "$line"
   echo "- $line" >> "$report"
-  unset -v tag
 done
 
 echo
@@ -107,10 +108,18 @@ upstream_new="$(comm -23 <(printf '%s\n' "$upstream_files") <(printf '%s\n' "$fo
 if [ -z "$upstream_new" ]; then
   echo "  (none)"
   echo "(none)" >> "$report"
-else
-  printf '  %s\n' $upstream_new
-  printf '- %s\n' $upstream_new >> "$report"
 fi
+for f in $upstream_new; do
+  note=""
+  case "$f" in
+    cmd/artex/*)
+      alt="cmd/resenhex-vibecodex/${f#cmd/artex/}"
+      [ -n "$(git ls-files "$alt")" ] && note=" (renamed to $alt)"
+      ;;
+  esac
+  echo "  $f$note"
+  echo "- $f$note" >> "$report"
+done
 
 echo
 echo "## Fork new"
