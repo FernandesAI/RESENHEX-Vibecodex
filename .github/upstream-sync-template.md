@@ -6,7 +6,7 @@
 
 ## Checklist
 
-- [ ] Rebase clean (`make sync-upstream` exited 0)
+- [ ] Merge clean (`make sync-upstream` exited 0)
 - [ ] `make ci` green
 - [ ] `make sync-upstream` idempotent (re-run reports "already absorbed")
 - [ ] `scripts/check-drift.sh` clean outside the allowlist

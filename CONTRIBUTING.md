@@ -30,23 +30,25 @@ git remote add upstream https://github.com/BaaRai/ARTEX.git
 git fetch upstream
 ```
 
-Rebase your work onto fresh upstream:
+Merge fresh upstream into your work:
 
 ```bash
 git fetch upstream
-git rebase upstream/main
+git merge upstream/main
 ```
 
 Or use the automation (see [docs/sync/README.md](docs/sync/README.md)):
 
 ```bash
-make sync-upstream              # rebase onto upstream/main locally
+make sync-upstream              # merge upstream/main locally
 make sync-upstream-open-pr       # additionally push and open a sync PR
 scripts/check-drift.sh          # report divergence from upstream
 ```
 
-**Expected conflict areas.** Only two areas are expected to conflict during a
-rebase: `internal/vibecodex/` and `cmd/resenhex-vibecodex/` (renamed from
+**Expected conflict areas.** Conflicts during a sync are bounded to hunks
+where a fork change genuinely overlaps an upstream change: the mechanical
+import-path renames in upstream `.go` files, `internal/vibecodex/`, and
+`cmd/resenhex-vibecodex/` (renamed from
 `cmd/artex`; see [docs/migration.md](docs/migration.md)). A conflict anywhere
 else is a signal that the additive-only constraint was violated somewhere —
 the fork edited an upstream file beyond a mechanical import-path rename.
