@@ -59,6 +59,15 @@ it on every push and PR. If you introduce a new fork-only file, add it to
 `scripts/drift-allowlist.txt` in the same PR, with a one-line justification
 in the PR body.
 
+## Auto-merge
+
+A PR can merge itself once every required check is green: a human adds the
+`automerge` label, the `automerge` workflow runs the guards in
+`scripts/automerge-guard.sh`, and on success arms GitHub native auto-merge
+(merge commit). Docs/scripts/skills changes self-merge by default;
+anything else also needs the `operator-approved` label. Sync PRs
+(`sync/*`) are never auto-merged. Details: [docs/automerge.md](docs/automerge.md).
+
 ## Updating Docker image pins
 
 The Dockerfile and the PostgreSQL service in `docker-compose.yml` use a readable tag followed

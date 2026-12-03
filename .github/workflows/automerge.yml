@@ -1,0 +1,52 @@
+name: automerge
+
+# Label-gated, CI-gated auto-merge for fork-owned PRs.
+#
+# Enabling is deliberately two-step: a human adds the `automerge` label;
+# this workflow runs the guards in scripts/automerge-guard.sh and, only if
+# they pass, arms GitHub auto-merge. GitHub then merges the PR itself once
+# every required check is green. The system cannot arm auto-merge on its
+# own: labels are added by people.
+#
+# Sync PRs (sync/upstream-*) are always refused here — they stay
+# human-gated per docs/sync/README.md, matching the trust ladder's rule
+# that a human gate remains until the S4 Self-Merge Pipeline exists.
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: automerge-${{ github.event.pull_request.number || 'manual' }}
+  cancel-in-progress: false
+
+jobs:
+  arm:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'automerge' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: run auto-merge guards
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "vibecodex-automerge"
+          git config user.email "noreply@users.noreply.github.com"
+          bash scripts/automerge-guard.sh "${{ github.event.pull_request.number }}"
+      - name: arm auto-merge (merge commit, after all checks pass)
+        if: steps.guard.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr merge --auto --merge \
+            --repo "${{ github.repository }}" \
+            "${{ github.event.pull_request.number }}"
+          echo "armed: GitHub will merge PR #${{ github.event.pull_request.number }} when all required checks pass"
