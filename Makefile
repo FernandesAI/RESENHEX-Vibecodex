@@ -1,6 +1,6 @@
 UPSTREAM_URL ?= https://github.com/BaaRai/ARTEX.git
 
-.PHONY: sync-upstream sync-upstream-open-pr drift ci
+.PHONY: sync-upstream sync-upstream-open-pr drift ci bench
 
 # Rebase this fork onto upstream main. Idempotent; on conflict it writes
 # docs/sync/conflicts-<sha>.md and exits 1 with the rebase left in progress.
@@ -19,6 +19,11 @@ sync-upstream-open-pr:
 # Report divergence from upstream (see scripts/drift-allowlist.txt).
 drift:
 	@bash scripts/check-drift.sh
+
+# Benchmark harness (PR-003). Stdlib-only corpus; no Postgres needed.
+# Extra tags: make bench TAGS=vibecodex
+bench:
+	@go test -tags "bench $(TAGS)" -count=1 ./benchmarks/...
 
 # Local equivalent of the CI go job (tests need a reachable Postgres; see
 # ARTEX_PG_DSN in .env.example).

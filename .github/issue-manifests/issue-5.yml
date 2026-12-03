@@ -2,11 +2,11 @@
 # Checked by the issue-solver on merge of any PR referencing #5, and daily
 # by the reopen guard.
 #
-# DORMANT until the harness exists: `prereq` fails while bench/run.sh is
+# DORMANT until the harness exists: `prereq` fails while benchmarks/run.sh is
 # absent (PR-003 not landed), so the solver neither closes #5 nor labels it
 # closure-blocked. The moment PR-003 merges, the manifest activates
 # automatically — no further wiring needed.
-prereq: test -f bench/run.sh
+prereq: test -f benchmarks/run.sh
 criteria:
   - id: harness-green
     check: make bench
@@ -15,5 +15,5 @@ criteria:
     check: make bench TAGS=vibecodex
     expect: exit 0
   - id: reproducible
-    check: bash bench/run.sh --twice-identical
+    check: bash benchmarks/run.sh --twice-identical
     expect: exit 0

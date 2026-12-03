@@ -53,6 +53,11 @@ scripts/issue-solver.sh
 docs/solver/**
 .github/issue-manifests/**
 
+# Benchmark harness (introduced by PR-003): stdlib-only corpus that also
+# runs green on upstream ARTEX, so it is fork-only by design.
+benchmarks/**
+docs/bench.md
+
 # Upstream files that carry only FORK-001's mechanical rename edits
 # (binary name, cmd path, image title); justified in the PR-002 body.
 docs/OPS.md

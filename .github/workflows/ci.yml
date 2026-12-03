@@ -19,6 +19,7 @@ jobs:
       web: ${{ steps.filter.outputs.web }}
       python: ${{ steps.filter.outputs.python }}
       shell: ${{ steps.filter.outputs.shell }}
+      bench: ${{ steps.filter.outputs.bench }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         if: github.event_name == 'push'
@@ -38,7 +39,13 @@ jobs:
               - '!screenshots/**'
               - '!scripts/benchmark/**'
               - '!scripts/posture_check*'
+              - '!benchmarks/**'
               - '!*.md'
+            # Benchmark harness (PR-003): stdlib-only corpus, no Postgres needed.
+            bench:
+              - 'benchmarks/**'
+              - 'docs/bench.md'
+              - '.github/**'
             web:
               - 'web/**'
               - '.github/**'
@@ -132,6 +139,27 @@ jobs:
           go test -race -p 1 ./agent ./archivestore ./cmd/resenhex-vibecodex ./config ./db ./evidence ./guard
           ./intercept ./llmpool ./llmrec ./mcphttp ./notify ./server ./sidequestion
           ./traffic ./traffic/rewrite
+
+  # Benchmark harness (PR-003). No services needed: the corpus runs against
+  # an in-process fixture, so this stays green even when the database stack
+  # is unavailable.
+  bench:
+    needs: changes
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.changes.result != 'success' || needs.changes.outputs.bench == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+      - name: corpus green (plain)
+        run: make bench
+      - name: corpus green (vibecodex tag — stubs do not regress)
+        run: make bench TAGS=vibecodex
+      - name: reproducible (two runs identical)
+        run: bash benchmarks/run.sh --twice-identical
+      - name: failure path works (seeded failure exits non-zero)
+        run: bash benchmarks/run.sh --seed-failure
 
   # The go job above tests the version go.mod pins. A newer Go can break the
   # suite without any change to this repository: Go 1.27's compress/flate
