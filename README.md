@@ -1,12 +1,12 @@
 <div align="center">
 
-# RESENHEX: Vibecodex
+# RESENHEX-Vibecodex
 
 **ARTEX keeps the receipts. Vibecodex keeps improving.**
 
 </div>
 
-RESENHEX: Vibecodex is a fork of [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)
+RESENHEX-Vibecodex is a fork of [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX)
 (English fork of [Autumn-27/ARTEX](https://github.com/Autumn-27/ARTEX)), both
 AGPL-3.0. Every ARTEX primitive is preserved unchanged: the dual-graph
 architecture, the planner/worker separation, the evidence-bound findings, the

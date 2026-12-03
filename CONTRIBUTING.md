@@ -18,6 +18,47 @@
 - **Describe the change.** State the problem, the behavior change and what you tested. A pull request with no description is a request for changes.
 - **Provider support stays generic.** Any OpenAI- or Anthropic-compatible endpoint works through a model profile; provider convenience goes in as a neutral preset (name and base URL) or a docs recipe, with no vendor logos, promotional codes, baked vendor endpoints, or vendor-specific environment variables. A new wire format needs a schema migration, a profile save/load test, and a live connection test.
 
+## Staying in sync with upstream
+
+This fork is one-way downstream of [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX):
+we absorb upstream changes; we never push to upstream or open PRs against it.
+
+One-time setup — add the upstream remote:
+
+```bash
+git remote add upstream https://github.com/BaaRai/ARTEX.git
+git fetch upstream
+```
+
+Rebase your work onto fresh upstream:
+
+```bash
+git fetch upstream
+git rebase upstream/main
+```
+
+Or use the automation (see [docs/sync/README.md](docs/sync/README.md)):
+
+```bash
+make sync-upstream              # rebase onto upstream/main locally
+make sync-upstream-open-pr       # additionally push and open a sync PR
+scripts/check-drift.sh          # report divergence from upstream
+```
+
+**Expected conflict areas.** Only two areas are expected to conflict during a
+rebase: `internal/vibecodex/` and `cmd/resenhex-vibecodex/` (renamed from
+`cmd/artex`; see [docs/migration.md](docs/migration.md)). A conflict anywhere
+else is a signal that the additive-only constraint was violated somewhere —
+the fork edited an upstream file beyond a mechanical import-path rename.
+Fix it by reverting the offending fork change, not by resolving the conflict
+in favor of the fork.
+
+**Drift enforcement.** `scripts/check-drift.sh` fails on any difference from
+upstream outside the allowlist in `scripts/drift-allowlist.txt`, and CI runs
+it on every push and PR. If you introduce a new fork-only file, add it to
+`scripts/drift-allowlist.txt` in the same PR, with a one-line justification
+in the PR body.
+
 ## Updating Docker image pins
 
 The Dockerfile and the PostgreSQL service in `docker-compose.yml` use a readable tag followed
