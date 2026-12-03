@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Autumn-27/norma/llm"
@@ -66,7 +67,7 @@ type healthOp struct {
 type healthSync struct {
 	save       func(db.LLMHealth) error
 	clear      func(int64) error
-	retryAfter time.Duration // tests set a short delay; zero uses one second
+	retryAfter atomic.Int64 // retry delay in nanoseconds; tests set a short delay; zero uses one second
 	mu         sync.Mutex
 	writeMu    sync.Mutex // orders database calls; enqueue does not take it
 	pending    map[int64]healthOp
@@ -223,7 +224,7 @@ func (h *healthSync) loop(ctx context.Context) {
 	defer close(h.done)
 	for {
 		failed := h.write(h.take())
-		delay := h.retryAfter
+		delay := time.Duration(h.retryAfter.Load())
 		if delay <= 0 {
 			delay = time.Second
 		}

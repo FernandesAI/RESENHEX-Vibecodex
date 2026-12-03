@@ -68,3 +68,9 @@ scripts/verify.sh
 server/buildinfo.go
 server/webui_stub.go
 server/server.go
+
+# Upstream files carrying a bug fix the fork maintains until upstream takes
+# it: flaky data race on healthSync.retryAfter (test wrote the field after
+# the loop goroutine started; go test -race failed intermittently on main).
+server/llmpool.go
+server/llmpool_health_test.go
