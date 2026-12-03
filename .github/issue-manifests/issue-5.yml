@@ -1,7 +1,12 @@
 # Acceptance manifest for issue #5 (PR-003 — Benchmark harness).
 # Checked by the issue-solver on merge of any PR referencing #5, and daily
-# by the reopen guard. The checks reference the harness that PR-003 itself
-# introduces; until that PR lands they fail, so #5 correctly stays open.
+# by the reopen guard.
+#
+# DORMANT until the harness exists: `prereq` fails while bench/run.sh is
+# absent (PR-003 not landed), so the solver neither closes #5 nor labels it
+# closure-blocked. The moment PR-003 merges, the manifest activates
+# automatically — no further wiring needed.
+prereq: test -f bench/run.sh
 criteria:
   - id: harness-green
     check: make bench
