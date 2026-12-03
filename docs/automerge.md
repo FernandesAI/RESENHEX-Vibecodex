@@ -14,7 +14,11 @@ label-gated design never fired, and manual merges were the bottleneck.
    and missed events. `workflow_dispatch` evaluates one PR on demand.
 2. **Guards.** `scripts/automerge-guard.sh <pr> <head-sha>` must pass ALL of:
    - PR is open, not a draft, and targets `main`;
-   - author is the repo owner, a member, or a collaborator;
+   - author is the repo owner, a member, or a collaborator — or the head
+     branch is a **dependabot branch** (`dependabot/*`, the trusted
+     dependency-bot tier, issue #23; all other guards still apply, and
+     dependabot rebases are re-evaluated against their fresh green run
+     rather than merged stale);
    - the head sha equals the sha the CI run validated — code pushed after
      the run started waits for its own green run;
    - the latest `ci.yml` run on that exact sha concluded `success`;

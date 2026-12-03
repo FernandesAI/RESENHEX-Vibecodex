@@ -5,7 +5,9 @@
 #
 # A PR is merged autonomously only when ALL of the following hold:
 #   1. The PR is open, not a draft, and targets main.
-#   2. The author is the repo owner, a member, or a collaborator.
+#   2. The author is the repo owner, a member, or a collaborator, or the
+#      head branch is a dependabot branch (dependabot/* — trusted dependency
+#      bot; every other guard still applies).
 #   3. The head sha equals the expected sha (the sha a CI run validated);
 #      anything pushed after that run is not merged until its own run is
 #      green.
@@ -40,11 +42,16 @@ jget() { printf '%s' "$pr_json" | jq -r ".$1"; }
 [ "$(jget isDraft)" = "false" ] || die "PR #$PR is a draft"
 [ "$(jget baseRefName)" = "main" ] || die "PR #$PR targets '$(jget baseRefName)', not main"
 
-# 2. Author.
+# 2. Author (or trusted bot branch).
+head_branch="$(jget headRefName)"
 author_assoc="$(gh pr view "$PR" --repo "$REPO" --json author --jq '.authorAssociation')"
 case "$author_assoc" in
   OWNER|MEMBER|COLLABORATOR) ;;
-  *) die "author association is '$author_assoc'; only owner/member/collaborator PRs merge autonomously" ;;
+  *)
+    case "$head_branch" in
+      dependabot/*) : ;; # dependabot tier: branch-trusted, all other guards still apply
+      *) die "author association is '$author_assoc'; only owner/member/collaborator PRs (or dependabot/* branches) merge autonomously" ;;
+    esac ;;
 esac
 
 # 3. Head sha must be exactly what CI validated.
@@ -59,7 +66,6 @@ if printf '%s\n' "$labels" | grep -qx "hold"; then
 fi
 
 # 4. CI on that exact sha.
-head_branch="$(jget headRefName)"
 ci_run="$(gh run list --repo "$REPO" --workflow ci.yml --branch "$head_branch" \
   --limit 20 --json conclusion,headSha \
   --jq "[.[] | select(.headSha == \"$EXPECTED_SHA\")][0] // empty")"
