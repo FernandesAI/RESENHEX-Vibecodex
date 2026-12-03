@@ -102,6 +102,7 @@ if git rebase --onto "$UPSTREAM_SHA" "$FORK_POINT" 2>/tmp/sync-rebase.err; then
                  -e "s|<new-upstream-sha>|${UPSTREAM_SHA}|g" \
                  -e "s|<short-sha>|${SHORT}|g" "$TEMPLATE")"
     title="sync: absorb upstream ${SHORT}"
+    git push -u origin "$BRANCH"
     gh pr create --base main --head "$BRANCH" --title "$title" --body "$body"
     echo "sync: opened PR for ${BRANCH}"
   fi

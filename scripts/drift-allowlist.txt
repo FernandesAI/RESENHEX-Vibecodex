@@ -44,6 +44,10 @@ scripts/drift-allowlist.txt
 .github/upstream-sync-template.md
 .github/workflows/**
 
+# Fork auto-merge automation (introduced by the infra/automerge PR).
+scripts/automerge-guard.sh
+docs/automerge.md
+
 # Upstream files that carry only FORK-001's mechanical rename edits
 # (binary name, cmd path, image title); justified in the PR-002 body.
 docs/OPS.md
