@@ -1,0 +1,14 @@
+# Acceptance manifest for issue #5 (PR-003 — Benchmark harness).
+# Checked by the issue-solver on merge of any PR referencing #5, and daily
+# by the reopen guard. The checks reference the harness that PR-003 itself
+# introduces; until that PR lands they fail, so #5 correctly stays open.
+criteria:
+  - id: harness-green
+    check: make bench
+    expect: exit 0
+  - id: stubs-no-regression
+    check: make bench TAGS=vibecodex
+    expect: exit 0
+  - id: reproducible
+    check: bash bench/run.sh --twice-identical
+    expect: exit 0

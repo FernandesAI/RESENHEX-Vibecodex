@@ -70,6 +70,16 @@ A PR can merge itself once every required check is green: a human adds the
 anything else also needs the `operator-approved` label. Sync PRs
 (`sync/*`) are never auto-merged. Details: [docs/automerge.md](docs/automerge.md).
 
+## Closing issues
+
+A PR that fixes an issue should reference it in the body. If the issue
+carries an acceptance manifest (` ```ac ` block or
+`.github/issue-manifests/issue-<n>.yml`), prefer **`Refs #N`**: the
+`issue-solver` workflow verifies every criterion on the merge commit, posts
+an evidence table, and closes the issue as Done — or keeps it open with the
+failing rows. Prefer `Closes #N` only for issues without a manifest.
+Details: [docs/solver/README.md](docs/solver/README.md).
+
 ## Updating Docker image pins
 
 The Dockerfile and the PostgreSQL service in `docker-compose.yml` use a readable tag followed
