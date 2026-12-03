@@ -1,0 +1,218 @@
+# Constitution‑as‑Code Tier‑0/1 Auto‑Approval & Merge
+#
+# This workflow grants the “Proof‑of‑Review” approval that the existing
+# automerge.yml guard expects, but only for PRs that pass a strict
+# low‑risk filter. It does NOT replace automerge.yml – it unlocks it.
+#
+# Tiers:
+#   T0 – docs, comments, formatting, changelog, license
+#   T1 – tests, benchmarks, dependency bumps (Dependabot/Renovate)
+#   T2 – small, well‑scoped fixes (opt‑in via `auto-approve` label)
+#
+# Files outside the allowlists (internal/vibecodex/selfmerge, db, migrations,
+# CI definitions, Dockerfiles, secrets) are never auto‑approved.
+#
+# Brakes:
+#   - `hold` label (per‑PR kill switch)
+#   - `dry-run` input (evaluate only, no approval/merge)
+#   - concurrency group per PR (single‑flight)
+#   - hard diff‑size cap
+
+name: auto-approve-merge
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR number to evaluate (leave empty to sweep all open PRs)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Evaluate only – do not approve or merge"
+        required: false
+        default: "false"
+        type: choice
+        options: ["true", "false"]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+concurrency:
+  group: >-
+    auto-approve-
+    ${{ github.event.pull_request.number
+        || github.event.inputs.pr_number
+        || github.event.workflow_run.pull_requests[0].number }}
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    # Only run on PR events, manual dispatch, or a successful CI run for a PR.
+    if: >
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'pull_request')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve target PR(s)
+        id: resolve
+        run: |
+          set -euo pipefail
+          if [[ -n "${{ github.event.inputs.pr_number }}" ]]; then
+            echo "prs=${{ github.event.inputs.pr_number }}" >> "$GITHUB_OUTPUT"
+          elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            echo "prs=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
+          else
+            # workflow_run: take the first associated PR (there is always one for ci)
+            PR_NUM=$(gh run view "${{ github.event.workflow_run.id }}" \
+              --json pullRequests --jq '.pullRequests[0].number')
+            echo "prs=$PR_NUM" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Evaluate each PR
+        id: guard
+        run: |
+          set -euo pipefail
+          PR_LIST="${{ steps.resolve.outputs.prs }}"
+          for PR in $PR_LIST; do
+            echo "::group::Evaluating PR #$PR"
+            # ---------- fetch PR state ----------
+            gh pr view "$PR" \
+              --json number,isDraft,labels,author,headRefOid,mergeable,baseRefName,headRefName,additions,deletions \
+              > "/tmp/pr-$PR.json"
+            NUM=$(jq -r '.number' "/tmp/pr-$PR.json")
+            DRAFT=$(jq -r '.isDraft' "/tmp/pr-$PR.json")
+            MERGEABLE=$(jq -r '.mergeable' "/tmp/pr-$PR.json")
+            ADD=$(jq -r '.additions' "/tmp/pr-$PR.json")
+            DEL=$(jq -r '.deletions' "/tmp/pr-$PR.json")
+            HEAD_SHA=$(jq -r '.headRefOid' "/tmp/pr-$PR.json")
+            AUTHOR=$(jq -r '.author.login' "/tmp/pr-$PR.json")
+            LABELS=$(jq -r '[.labels[].name] | join(",")' "/tmp/pr-$PR.json")
+
+            # ---------- hard brakes ----------
+            if [[ "$DRAFT" == "true" ]]; then
+              echo "PR #$NUM is a draft – skip"; echo "::endgroup::"; continue
+            fi
+            if [[ "$LABELS" == *"hold"* ]]; then
+              echo "PR #$NUM has the 'hold' label – skip"; echo "::endgroup::"; continue
+            fi
+            if [[ "$MERGEABLE" != "MERGEABLE" ]]; then
+              echo "PR #$NUM is not mergeable – skip"; echo "::endgroup::"; continue
+            fi
+
+            # ---------- diff‑size cap (configurable) ----------
+            MAX_LINES=300
+            TOTAL=$((ADD + DEL))
+            if (( TOTAL > MAX_LINES )); then
+              echo "PR #$NUM changes $TOTAL lines (cap $MAX_LINES) – skip"
+              echo "::endgroup::"; continue
+            fi
+
+            # ---------- author trust ----------
+            TRUSTED=false
+            case "$AUTHOR" in
+              "dependabot[bot]"|"renovate[bot]") TRUSTED=true ;;
+            esac
+            if [[ "$LABELS" == *"auto-approve"* ]]; then
+              TRUSTED=true
+            fi
+            # Optional: extend with a team allowlist, e.g.:
+            # if gh api "/orgs/FernandesAI/teams/core/memberships/$AUTHOR" --silent 2>/dev/null; then
+            #   TRUSTED=true
+            # fi
+            if [[ "$TRUSTED" != "true" ]]; then
+              echo "PR #$NUM author '$AUTHOR' is not trusted – skip"
+              echo "::endgroup::"; continue
+            fi
+
+            # ---------- file‑path allowlist ----------
+            # Fetch changed files (paginated)
+            gh pr view "$NUM" --json files --jq '.files[].path' > "/tmp/files-$NUM.txt"
+            BAD=false
+            while IFS= read -r f; do
+              # T0/T1 allowlist (case‑insensitive globbing via bash)
+              case "$f" in
+                docs/*|*.md|LICENSE|CHANGELOG.md) ;;               # T0
+                test/*|*_test.go|*/*_test.go) ;;                   # T1
+                benchmarks/*|benchmarks/**) ;;                     # T1
+                go.mod|go.sum) ;;                                  # T1 (dependency)
+                .github/dependabot.yml) ;;                         # T1
+                web/**/*.test.*|web/**/*.spec.*) ;;                # T1
+                *) BAD=true; break ;;
+              esac
+            done < "/tmp/files-$NUM.txt"
+            if [[ "$BAD" == "true" ]]; then
+              echo "PR #$NUM touches a non‑allowlisted file – skip"
+              echo "::endgroup::"; continue
+            fi
+
+            # ---------- CI must be green on the exact head SHA ----------
+            # Find the latest successful ci.yml run for this head SHA.
+            CI_RUN=$(gh run list \
+              --workflow ci.yml \
+              --commit "$HEAD_SHA" \
+              --status success \
+              --limit 1 \
+              --json databaseId,headSha,conclusion \
+              --jq '.[0].databaseId // empty')
+            if [[ -z "$CI_RUN" ]]; then
+              echo "PR #$NUM has no successful ci.yml run for $HEAD_SHA – skip"
+              echo "::endgroup::"; continue
+            fi
+
+            # ---------- all guards passed ----------
+            echo "PR #$NUM is eligible (tier auto, author=$AUTHOR, lines=$TOTAL)"
+            echo "$NUM" >> /tmp/eligible-prs.txt
+            echo "::endgroup::"
+          done
+
+      - name: Approve & enable auto‑merge
+        if: ${{ env.DRY_RUN != 'true' }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f /tmp/eligible-prs.txt ]]; then
+            echo "No eligible PRs found."
+            exit 0
+          fi
+          while IFS= read -r PR; do
+            echo "::group::Approving PR #$PR"
+            # Avoid duplicate approvals from this bot
+            ALREADY_APPROVED=$(gh pr reviews "$PR" \
+              --json author,state \
+              --jq '[.[] | select(.author.login == "github-actions[bot]" and .state == "APPROVED")] | length')
+            if [[ "$ALREADY_APPROVED" -eq 0 ]]; then
+              gh pr review "$PR" \
+                --approve \
+                --body "✅ **Auto‑approved by Constitution‑as‑Code (tier‑0/1)**  
+                Trigger: \`${{ github.event_name }}\`  
+                Author: \`$(jq -r .author.login "/tmp/pr-$PR.json")\`  
+                Diff: +$(jq -r .additions "/tmp/pr-$PR.json") −$(jq -r .deletions "/tmp/pr-$PR.json")  
+                CI run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            fi
+            # Enable squash auto‑merge (let the existing automerge guard finalise)
+            gh pr merge "$PR" --auto --squash
+            echo "✅ PR #$PR approved and auto‑merge enabled."
+            echo "::endgroup::"
+          done < /tmp/eligible-prs.txt
+
+      - name: Receipt (dry‑run)
+        if: ${{ env.DRY_RUN == 'true' }}
+        run: |
+          echo "Dry‑run: eligible PRs would be approved but nothing was changed."
+          cat /tmp/eligible-prs.txt 2>/dev/null || true
