@@ -76,8 +76,19 @@ ci_conclusion="$(printf '%s' "$ci_run" | jq -r '.conclusion')"
 # 6. Drift enforcement (ABD fidelity gate).
 bash scripts/check-drift.sh >/dev/null || die "check-drift failed; fix drift outside the allowlist first"
 
-# 7. Mergeability.
+# 7. Mergeability. GitHub reports UNKNOWN transiently right after another
+# PR moved main (observed on PR #18, issue #25); re-query once after a
+# short wait before refusing.
 mergeable="$(jget mergeable)"
+if [ "$mergeable" != "MERGEABLE" ]; then
+  sleep 30
+  pr_json="$(gh pr view "$PR" --repo "$REPO" \
+    --json state,isDraft,baseRefName,headRefName,headRefOid,labels,mergeable 2>/dev/null)" || \
+    die "PR #$PR vanished while re-checking mergeability"
+  mergeable="$(printf '%s' "$pr_json" | jq -r .mergeable)"
+  head_sha="$(printf '%s' "$pr_json" | jq -r .headRefOid)"
+  [ "$head_sha" = "$EXPECTED_SHA" ] || die "PR #$PR head moved to ${head_sha:0:8} while re-checking mergeability"
+fi
 [ "$mergeable" = "MERGEABLE" ] || die "PR #$PR is not mergeable (state: $mergeable)"
 
 echo "automerge-guard: all guards passed for PR #$PR at ${head_sha:0:8}"
