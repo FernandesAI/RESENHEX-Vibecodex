@@ -1,0 +1,12 @@
+<!-- ac-manifest -->
+```ac
+- id: guard-trusts-dependabot
+  check: grep -q "dependabot/" scripts/automerge-guard.sh
+  expect: exit 0
+- id: docs-cover-dependabot-tier
+  check: grep -q "dependabot" docs/automerge.md
+  expect: exit 0
+- id: guard-syntax
+  check: bash -n scripts/automerge-guard.sh
+  expect: exit 0
+```
