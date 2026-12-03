@@ -296,6 +296,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+      - name: evaluate the current main tip (re-runs of old runs stay meaningful)
+        if: github.event_name == 'push'
+        run: |
+          git fetch origin main
+          git checkout --force FETCH_HEAD
       - name: fidelity drift outside the allowlist (enforcement, vs absorbed baseline)
         run: |
           git config user.name "vibecodex-sync"

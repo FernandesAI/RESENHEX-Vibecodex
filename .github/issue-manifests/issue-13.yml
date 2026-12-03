@@ -1,0 +1,15 @@
+<!-- ac-manifest -->
+```ac
+- id: atomic-retry-after
+  check: grep -q "retryAfter atomic.Int64" server/llmpool.go
+  expect: exit 0
+- id: test-uses-store
+  check: grep -q "retryAfter.Store" server/llmpool_health_test.go
+  expect: exit 0
+- id: server-vet
+  check: go vet ./server/
+  expect: exit 0
+- id: server-build
+  check: go build ./server/
+  expect: exit 0
+```
