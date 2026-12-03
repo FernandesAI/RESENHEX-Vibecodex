@@ -18,12 +18,16 @@ done**. The solver closes an issue only against evidence.
 
 ## Acceptance manifests
 
-An issue participates only if it has a machine-readable acceptance manifest,
-in either (both checked, body wins):
+An issue participates only if it has a **live** acceptance manifest:
 
-1. A fenced `ac` block in the issue body:
+1. A fenced `ac` block in the issue body **preceded by the invisible marker
+   `<!-- ac-manifest -->`**. The marker is what makes the block live; an
+   ```ac block without it is inert documentation. (This rule exists because
+   the first live run parsed a documentation example in a proposal issue as
+   a real manifest, failed it, and reopened the issue.)
 
 ````markdown
+<!-- ac-manifest -->
 ```ac
 - id: drift-clean
   check: scripts/check-drift.sh
@@ -34,9 +38,11 @@ in either (both checked, body wins):
 ```
 ````
 
-2. A repo file `.github/issue-manifests/issue-<n>.yml`:
+2. A repo file `.github/issue-manifests/issue-<n>.yml` (repo-managed
+   manifests are live by definition):
 
 ```yaml
+prereq: test -f bench/run.sh
 criteria:
   - id: harness-green
     check: make bench
@@ -45,6 +51,8 @@ criteria:
 
 Fields:
 
+- `prereq` (optional, repo files and marked body blocks) — a command that
+  must succeed for the manifest to be active.
 - `id` — short name used in the evidence table.
 - `check` — a shell command run on the merge commit (PR mode) or on current
   `main` (guard mode), with a 300s timeout. Keep checks deterministic and
@@ -52,8 +60,29 @@ Fields:
 - `expect` — one of `exit 0` (default), `equals <value>` (compares the last
   output line, whitespace-stripped), `contains <substring>`.
 
-Issues without a manifest are left to manual closure — the mechanism is
+Issues without a live manifest are left to manual closure — the mechanism is
 opt-in per issue.
+
+## Dormant ≠ failing
+
+If `prereq` fails, the manifest is **dormant**: the issue is neither closed
+nor labeled `closure-blocked`, a stale `closure-blocked` label is removed,
+and an issue auto-closed by the referencing PR is reopened silently. Use
+`prereq` whenever a manifest's checks depend on tooling that another PR will
+introduce — it distinguishes "the fix failed" from "the fix is not built
+yet".
+
+## Waivers (escape hatch)
+
+An operator can waive one criterion so a manifest cannot deadlock an issue:
+
+```bash
+gh workflow run issue-solver -f pr_number=<n> \
+  -f waive_criterion=<id> -f waive_reason="criterion obsolete; superseded by #X"
+```
+
+The waiver is recorded in the evidence table and the Solution comment. A
+waiver without a reason is ignored.
 
 ## What the solver does
 
@@ -64,17 +93,24 @@ Triggered by `.github/workflows/issue-solver.yml`:
    the merge commit.
 2. **Solution comment**: posts a comment with the resolving PR, the merge
    commit, and an evidence table (criterion → command → result → output
-   tail). Evidence is saved to `docs/solver/evidence-<issue>-<sha>.md` and
-   uploaded as the `solver-evidence` workflow artifact.
+   tail). Repeated runs **update the same comment in place** (hidden
+   marker) instead of posting duplicates. Evidence is saved to
+   `docs/solver/evidence-<issue>-<sha>.md` and uploaded as the
+   `solver-evidence` workflow artifact.
 3. **Closure policy**:
-   - All criteria pass → label `solved-verified`, close as **Done**.
+   - All criteria pass → label `solved-verified`, close as **Done**
+     (a stale `closure-blocked` label is removed).
    - Any criterion fails → label `closure-blocked`, issue stays open (or is
      **reopened** if a closing keyword already auto-closed it), with the
      failing rows in the comment.
+   - Manifest dormant (`prereq` unmet) → no label, no closure; see above.
 4. **Daily guard** (scheduled): re-verifies issues closed within the last
    7 days (label `solved-verified`) against current `main`. A criterion that
    regresses reopens the issue with fresh evidence. **A closed issue never
-   outruns a red `main`.**
+   outruns a red `main`.** The guard also runs **label hygiene**: issues
+   carrying `solved-verified` / `closure-blocked` without a live manifest
+   get the label stripped and a one-time note — solver-managed labels are
+   solver output, not free decoration.
 
 Manual run: `gh workflow run issue-solver -f pr_number=<n>` (solve) or
 `gh workflow run issue-solver` (guard). Local dry run:

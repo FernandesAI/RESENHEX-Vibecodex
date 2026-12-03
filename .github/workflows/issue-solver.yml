@@ -25,6 +25,14 @@ on:
         description: "Guard: re-verify issues closed within this many days"
         required: false
         default: "7"
+      waive_criterion:
+        description: "Criterion id to waive (escape hatch; recorded in evidence)"
+        required: false
+        default: ""
+      waive_reason:
+        description: "Why the criterion is waived (required with waive_criterion)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +55,8 @@ jobs:
       - name: solve referenced issues
         env:
           GH_TOKEN: ${{ github.token }}
+          WAIVE_CRITERION: ${{ inputs.waive_criterion }}
+          WAIVE_REASON: ${{ inputs.waive_reason }}
         run: bash scripts/issue-solver.sh "${{ github.event.pull_request.number || inputs.pr_number }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()

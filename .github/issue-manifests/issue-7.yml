@@ -1,0 +1,19 @@
+# Acceptance manifest for issue #7 (Verified Closure proposal).
+# The proposal is "solved" when its mechanism exists in the repo and is
+# wired end-to-end. All checks pass once PR #8 (VC implementation) merges.
+criteria:
+  - id: solver-exists
+    check: test -x scripts/issue-solver.sh
+    expect: exit 0
+  - id: workflow-wired
+    check: grep -q "pull_request" .github/workflows/issue-solver.yml
+    expect: exit 0
+  - id: guard-scheduled
+    check: grep -q "schedule" .github/workflows/issue-solver.yml
+    expect: exit 0
+  - id: docs-present
+    check: grep -q "Acceptance manifests" docs/solver/README.md
+    expect: exit 0
+  - id: manifest-format-live
+    check: grep -q "ac-manifest" docs/solver/README.md
+    expect: exit 0
