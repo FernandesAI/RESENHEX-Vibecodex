@@ -1,0 +1,12 @@
+<!-- ac-manifest -->
+```ac
+- id: absorbed-baseline-implemented
+  check: grep -q "git merge-base" scripts/check-drift.sh
+  expect: exit 0
+- id: fidelity-drift-green
+  check: bash scripts/check-drift.sh
+  expect: exit 0
+- id: report-green
+  check: bash scripts/check-drift.sh --report
+  expect: exit 0
+```
