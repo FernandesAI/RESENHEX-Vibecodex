@@ -5,8 +5,19 @@
 #   scripts/check-drift.sh           print the drift table, exit 0/1
 #   scripts/check-drift.sh --report  additionally write docs/sync/drift-<sha>.md
 #
-# Exit code: 0 when no drift outside scripts/drift-allowlist.txt,
-# 1 when any file outside the allowlist differs from upstream.
+# Absorbed-baseline drift (issue #11): the fork is measured against the last
+# upstream commit it actually absorbed — `git merge-base HEAD <tip>` — not
+# against the live tip. Two tiers:
+#
+#   fidelity (enforced, exit 1): fork differs from the absorbed baseline
+#     outside scripts/drift-allowlist.txt. A fork-side bug.
+#   currency (informational, never fails): upstream published commits in
+#     `absorbed..tip`. Normal state between syncs; run make sync-upstream.
+#
+# Without this, main's sync-check flapped red whenever upstream moved
+# between a sync PR's creation and its merge (PRs #2, #3, #4, #6).
+#
+# Exit code: 0 when no fidelity drift outside the allowlist, 1 otherwise.
 #
 # Mechanical renames from FORK-001 (docs/migration.md) are normalized before
 # comparison: the Go module path, cmd/artex -> cmd/resenhex-vibecodex, and
@@ -17,6 +28,7 @@ UPSTREAM_URL="${UPSTREAM_URL:-https://github.com/BaaRai/ARTEX.git}"
 UPSTREAM_REF="${UPSTREAM_REF:-main}"
 ALLOWLIST="scripts/drift-allowlist.txt"
 REPORT_DIR="docs/sync"
+PENDING_SUBJECTS=10
 
 REPORT=0
 for arg in "$@"; do
@@ -56,7 +68,18 @@ fi
 UPSTREAM_SHA="$(git rev-parse FETCH_HEAD)"
 SHORT="$(printf '%s' "$UPSTREAM_SHA" | cut -c1-8)"
 
-upstream_files="$(git ls-tree -r --name-only "$UPSTREAM_SHA" | sort)"
+# Absorbed baseline: the last upstream commit already merged into this
+# history. Falls back to the tip only if the graph is unavailable (e.g. a
+# shallow clone), which degrades to the pre-ABD behavior.
+ABSORBED="$(git merge-base HEAD "$UPSTREAM_SHA" 2>/dev/null || true)"
+if [ -z "$ABSORBED" ]; then
+  echo "drift: warning: merge-base unavailable (shallow clone?); comparing against the tip" >&2
+  ABSORBED="$UPSTREAM_SHA"
+fi
+ABSORBED_SHORT="$(printf '%s' "$ABSORBED" | cut -c1-8)"
+FORK_SHORT="$(git rev-parse --short HEAD)"
+
+base_files="$(git ls-tree -r --name-only "$ABSORBED" | sort)"
 fork_files="$(git ls-files | sort)"
 
 tmp="$(mktemp -d)"
@@ -68,7 +91,7 @@ trap 'rm -rf "$tmp"' EXIT
 # the longer module path (docs/migration.md) is not counted as drift.
 content_equal() {
   git show "HEAD:$1" 2>/dev/null | normalize > "$tmp/fork" || return 2
-  git show "$UPSTREAM_SHA:$2" 2>/dev/null | normalize > "$tmp/up" || return 2
+  git show "$ABSORBED:$2" 2>/dev/null | normalize > "$tmp/up" || return 2
   cmp -s "$tmp/fork" "$tmp/up" && return 0
   case "$1" in
     *.go)
@@ -86,17 +109,17 @@ drift=0
 report="$tmp/report"
 : > "$report"
 
-echo "drift: fork $(git rev-parse --short HEAD) vs upstream ${SHORT}"
+echo "drift: fork ${FORK_SHORT} vs absorbed ${ABSORBED_SHORT} (upstream tip ${SHORT})"
 echo
 
-echo "## Changed in both"
-changed="$(git diff --no-renames --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' '{print $3}')"
+echo "## Changed in both (vs absorbed ${ABSORBED_SHORT})"
+changed="$(git diff --no-renames --numstat "$ABSORBED" HEAD | awk -F'\t' '{print $3}')"
 if [ -z "$changed" ]; then
   echo "  (none)"
   echo "(none)" >> "$report"
 fi
 for f in $changed; do
-  if ! git cat-file -e "$UPSTREAM_SHA:$f" 2>/dev/null || ! git cat-file -e "HEAD:$f" 2>/dev/null; then
+  if ! git cat-file -e "$ABSORBED:$f" 2>/dev/null || ! git cat-file -e "HEAD:$f" 2>/dev/null; then
     echo "  → $f (renamed or removed on one side)"
     echo "- $f (renamed or removed on one side)" >> "$report"
     continue
@@ -106,8 +129,8 @@ for f in $changed; do
   elif content_equal "$f" "$f"; then
     line="  ✓ $f (rename-equivalent)"
   else
-    a="$(git diff --no-renames --numstat "$UPSTREAM_SHA" HEAD | awk -F'\t' -v p="$f" '$3==p{print "+"$1" -"$2}')"
-    line="  ⚠ drift $f ($a vs upstream)"
+    a="$(git diff --no-renames --numstat "$ABSORBED" HEAD | awk -F'\t' -v p="$f" '$3==p{print "+"$1" -"$2}')"
+    line="  ⚠ drift $f ($a vs absorbed baseline)"
     drift=$((drift + 1))
   fi
   echo "$line"
@@ -115,27 +138,29 @@ for f in $changed; do
 done
 
 echo
-echo "## Upstream new (absorb via make sync-upstream)"
-upstream_new="$(comm -23 <(printf '%s\n' "$upstream_files") <(printf '%s\n' "$fork_files"))"
-if [ -z "$upstream_new" ]; then
-  echo "  (none)"
+echo "## Upstream pending (${ABSORBED_SHORT}..${SHORT}, absorb via make sync-upstream)"
+pending_count="$(git rev-list --count "$ABSORBED..$UPSTREAM_SHA")"
+if [ "$pending_count" -eq 0 ]; then
+  echo "  (none — fork is current with upstream)"
   echo "(none)" >> "$report"
+else
+  echo "  ${pending_count} commit(s) not yet absorbed (informational, never fails):"
+  git log --format='    %h %s' "$ABSORBED..$UPSTREAM_SHA" | head -n "$PENDING_SUBJECTS"
+  if [ "$pending_count" -gt "$PENDING_SUBJECTS" ]; then
+    echo "    … and $((pending_count - PENDING_SUBJECTS)) more"
+  fi
+  pending_files="$(git diff --name-only "$ABSORBED" "$UPSTREAM_SHA" | wc -l | tr -d ' ')"
+  echo "  ${pending_files} file(s) affected; run: make sync-upstream"
+  {
+    echo "${pending_count} upstream commit(s) pending:"
+    git log --format='- %h %s' "$ABSORBED..$UPSTREAM_SHA" | head -n "$PENDING_SUBJECTS"
+    echo "${pending_files} file(s) affected; run: make sync-upstream"
+  } >> "$report"
 fi
-for f in $upstream_new; do
-  note=""
-  case "$f" in
-    cmd/artex/*)
-      alt="cmd/resenhex-vibecodex/${f#cmd/artex/}"
-      [ -n "$(git ls-files "$alt")" ] && note=" (renamed to $alt)"
-      ;;
-  esac
-  echo "  $f$note"
-  echo "- $f$note" >> "$report"
-done
 
 echo
 echo "## Fork new"
-fork_new="$(comm -13 <(printf '%s\n' "$upstream_files") <(printf '%s\n' "$fork_files"))"
+fork_new="$(comm -13 <(printf '%s\n' "$base_files") <(printf '%s\n' "$fork_files"))"
 if [ -z "$fork_new" ]; then
   echo "  (none)"
   echo "(none)" >> "$report"
@@ -153,20 +178,20 @@ done
 
 echo
 if [ "$drift" -eq 0 ]; then
-  echo "upstream: ${SHORT} | drift: none"
+  echo "upstream: ${SHORT} | absorbed: ${ABSORBED_SHORT} | pending: ${pending_count} commit(s) | drift: none"
 else
-  echo "upstream: ${SHORT} | drift: ${drift} file(s) outside the allowlist"
+  echo "upstream: ${SHORT} | absorbed: ${ABSORBED_SHORT} | pending: ${pending_count} commit(s) | drift: ${drift} file(s) outside the allowlist"
 fi
 
 if [ "$REPORT" -eq 1 ]; then
   mkdir -p "$REPORT_DIR"
-  out="${REPORT_DIR}/drift-${SHORT}.md"
+  out="${REPORT_DIR}/drift-${FORK_SHORT}.md"
   {
-    echo "# Drift report — fork $(git rev-parse --short HEAD) vs upstream ${SHORT}"
+    echo "# Drift report — fork ${FORK_SHORT} vs absorbed ${ABSORBED_SHORT} (upstream tip ${SHORT})"
     echo
     cat "$report"
     echo
-    echo "upstream: ${SHORT} | drift: ${drift} file(s) outside the allowlist"
+    echo "upstream: ${SHORT} | absorbed: ${ABSORBED_SHORT} | pending: ${pending_count} commit(s) | drift: ${drift} file(s) outside the allowlist"
   } > "$out"
   echo "drift: report written to ${out}"
 fi

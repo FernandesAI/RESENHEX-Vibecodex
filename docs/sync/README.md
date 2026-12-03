@@ -68,24 +68,49 @@ It never pushes or opens a PR when the merge conflicts.
 
 ```bash
 scripts/check-drift.sh           # table on stdout, exit 0/1
-scripts/check-drift.sh --report  # also writes docs/sync/drift-<sha>.md
+scripts/check-drift.sh --report  # also writes docs/sync/drift-<fork-sha>.md
 ```
 
-It compares the fork tree against upstream `main` and reports:
+### Absorbed-baseline drift (two tiers)
 
-- **Changed in both** — files that exist on both sides with different
-  content, with insertions/deletions. Allowlisted paths and files that are
-  equal after normalizing FORK-001's mechanical renames (module path,
-  `cmd/artex` → `cmd/resenhex-vibecodex`, `/out` + `/app` binary paths) are
-  marked ✓. Anything else is **⚠ drift**.
-- **Upstream new** — files that exist upstream but not in the fork yet;
-  informational, absorbed by the next sync.
+The script measures the fork against its **absorbed baseline** — the last
+upstream commit actually merged into this history, derived from git itself
+as `git merge-base HEAD <upstream-tip>` (no state files). This separates two
+questions that the pre-ABD design conflated:
+
+- **Fidelity (enforced, exit 1)** — does the fork preserve every file of the
+  absorbed baseline, outside the allowlist? A difference here is a fork-side
+  bug.
+- **Currency (informational, never fails)** — has upstream published commits
+  in `absorbed..tip`? Reported as `pending: N commit(s)` with the commit
+  list; absorbed by the next `make sync-upstream`.
+
+Why: the original script compared against the live tip, so whenever upstream
+moved between a sync PR's creation and its merge, `main`'s `sync-check` went
+red on a perfectly faithful fork (PRs #2, #3, #4, #6; worst case PR #6:
+green at 01:17, red at 01:51 on `CHANGELOG.md (+0 -4 vs upstream)` — four
+upstream commits landing in between, fork unchanged). A gate that fails on
+someone else's commits stops being a gate. See issue #11.
+
+The script reports:
+
+- **Changed in both (vs absorbed)** — files that exist on both sides with
+  different content. Allowlisted paths and files that are equal after
+  normalizing FORK-001's mechanical renames (module path, `cmd/artex` →
+  `cmd/resenhex-vibecodex`, `/out` + `/app` binary paths) are marked ✓.
+  Anything else is **⚠ drift** (fidelity tier).
+- **Upstream pending** — commits and changed files in
+  `absorbed..upstream-tip`; informational, never fails.
 - **Fork new** — files only the fork has; expected for allowlisted
-  fork-only paths, **⚠ drift** when not allowlisted.
+  fork-only paths, **⚠ drift** when not allowlisted (fidelity tier).
 
-Exit code: `0` when there is no ⚠ drift, `1` when any file outside
-`scripts/drift-allowlist.txt` differs from upstream. CI runs this on every
-push and PR (`sync-check` job); a drift failure blocks merge.
+Exit code: `0` when there is no ⚠ fidelity drift, `1` otherwise. CI runs
+this on every push and PR (`sync-check` job); a drift failure blocks merge.
+Summary line:
+`upstream: <tip> | absorbed: <sha> | pending: N commit(s) | drift: none`.
+
+Shallow-clone fallback: if the merge-base is unavailable, the script warns
+and degrades to tip comparison (the old behavior).
 
 ## The rule
 

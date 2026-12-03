@@ -296,11 +296,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - name: drift check outside the allowlist (enforcement)
+      - name: fidelity drift outside the allowlist (enforcement, vs absorbed baseline)
         run: |
           git config user.name "vibecodex-sync"
           git config user.email "noreply@users.noreply.github.com"
-          bash scripts/check-drift.sh --report
+          bash scripts/check-drift.sh --report 2>&1 | tee /tmp/drift.out
       - name: rebase attempt against upstream (allowed to conflict)
         id: sync
         continue-on-error: true
@@ -318,5 +318,5 @@ jobs:
       - name: job summary
         if: always()
         run: |
-          sha="$(git ls-remote https://github.com/BaaRai/ARTEX.git refs/heads/main | cut -f1)"
-          echo "upstream: ${sha} | drift: see check-drift step above" >> "$GITHUB_STEP_SUMMARY"
+          tail -n 1 /tmp/drift.out >> "$GITHUB_STEP_SUMMARY" || true
+          echo "(tiers: drift = fork unfaithful to its absorbed upstream baseline; pending = upstream moved ahead, absorb via make sync-upstream)" >> "$GITHUB_STEP_SUMMARY"
