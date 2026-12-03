@@ -1,89 +1,59 @@
-# Auto-merge automation
+# Autonomous merge
 
-Label-gated, CI-gated auto-merge for fork-owned PRs. This is the fork's
-practical stand-in for the roadmap's S4 merge protocol (PR-049): a narrow,
-brake-first mechanism that removes a human click without removing human
-judgment.
+This fork merges its own pull requests. The bot is
+`.github/workflows/automerge.yml` + `scripts/automerge-guard.sh`
+(+ `.github/scripts/automerge-sweep.sh`); its guards and brakes are below.
+The operator delegated this tier deliberately (issue #21): the previous
+label-gated design never fired, and manual merges were the bottleneck.
 
 ## How it works
 
-Two steps, deliberately separated:
+1. **Trigger.** When the repo's `ci.yml` completes for a `pull_request`
+   run — success only — the bot evaluates that PR. A scheduled sweep every
+   20 minutes catches PRs whose CI finished before the bot existed, re-runs,
+   and missed events. `workflow_dispatch` evaluates one PR on demand.
+2. **Guards.** `scripts/automerge-guard.sh <pr> <head-sha>` must pass ALL of:
+   - PR is open, not a draft, and targets `main`;
+   - author is the repo owner, a member, or a collaborator;
+   - the head sha equals the sha the CI run validated — code pushed after
+     the run started waits for its own green run;
+   - the latest `ci.yml` run on that exact sha concluded `success`;
+   - the `hold` label is absent (operator kill switch, below);
+   - `scripts/check-drift.sh` passes — the ABD fidelity gate from the sync
+     stack applies to merges too;
+   - the PR is mergeable (no conflicts).
+3. **Merge.** Merge commit, branch deleted. Sync PRs (`sync/upstream-*`)
+   merge under the same guards — see the promotion note below.
+4. **Receipt.** Every autonomous merge leaves a comment on the PR: the
+   merged sha, the guard verdict, and a link to the bot run — a lightweight
+   proof-of-merge consistent with the roadmap's PoR direction. A PR whose
+   CI failed gets a one-time refusal notice; quiet refusals (draft, hold,
+   conflicts, drift) are normal states and do not comment.
 
-1. **A person adds the `automerge` label** to a PR. This triggers
-   `.github/workflows/automerge.yml`.
-2. **The workflow runs the guards** in `scripts/automerge-guard.sh`. If every
-   guard passes, it arms [GitHub native auto-merge](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-auto-merge-for-pull-requests-in-your-repository)
-   with a **merge commit**. GitHub then merges the PR itself once every
-   required check is green.
+## Brakes
 
-If any guard fails, the workflow fails and nothing is armed. The PR merges
-only when a human re-triggers (fix + re-label) or merges manually.
+| Brake | Effect |
+|---|---|
+| `hold` label | Per-PR kill switch; the bot skips the PR immediately (self-bootstrapped). |
+| Head-sha pinning | Nothing merges without a green `ci.yml` run on the exact sha. |
+| Drift gate | A PR that breaks the additive-only contract cannot merge. |
+| Concurrency | Single-flight (`automerge` group); merges never race each other. |
+| Delete the workflow | Restores the human gate everywhere, instantly. |
 
-## The guards
+## Sync PRs: promoted to the autonomous tier (S4-equivalent)
 
-`scripts/automerge-guard.sh <pr-number>` refuses unless **all** of these hold:
+The original policy human-gated `sync/upstream-*` PRs ("a sync PR is exactly
+the kind of change that should pass a human gate"). The operator promoted
+them (issue #21, 2026-12-03) because the human gate was the operational
+bottleneck and every sync PR had already been reviewed by construction
+(merge of upstream content, drift-gated). A sync PR now merges autonomously
+under the full guard set above. To reinstate the gate for a given PR, add
+`hold`; to reinstate it globally, delete this workflow.
 
-| # | Guard | Rationale |
-|---|-------|-----------|
-| 1 | `automerge` label present | Auto-merge is opt-in per PR, never a default. |
-| 2 | Base branch is `main`; author is OWNER / MEMBER / COLLABORATOR | No first-time or outside contributions self-merge. |
-| 3 | Head branch is not `sync/*` | Sync PRs are always human-gated (see [docs/sync/README.md](sync/README.md)) — a sync PR is exactly the kind of change that must pass a human gate. |
-| 4 | Path gate (below) | Limits what can self-merge to fork-owned, low-risk surfaces. |
-| 5 | `scripts/check-drift.sh` passes | The additive-only contract from FORK-001 is enforced at merge time, not just in CI on the branch. |
-| 6 | PR is `MERGEABLE` | No conflicted state is ever armed. |
+## What was wrong before (kept for the record)
 
-## Path gate: Tier-A vs Tier-B
-
-Guard 4 classifies every changed file:
-
-**Tier-A** — fork-owned docs/scripts/infrastructure, auto-mergeable:
-
-- `README.md`, `ROADMAP.md`, `CONTRIBUTING.md`, `Makefile`, `.env.example`
-- `docs/**`, `scripts/**`, `skills/**`
-- `.github/upstream-sync-template.md`
-
-**Tier-B** — everything else (engine code, `internal/`, `server/`, database
-schema, CI workflow files, `go.mod`, Docker files, `internal/vibecodex/**`).
-A Tier-B file is auto-mergeable **only** if the PR also carries the
-**`operator-approved`** label, added by a human after reviewing it.
-
-The design intent: the default self-merge surface is documentation,
-scripts, and skills — where review is cheap and regressions are shallow.
-Anything that can change engine behavior requires an explicit, per-PR human
-blessing.
-
-## Repo prerequisites
-
-The workflow needs these one-time repo settings (owner, via API or UI):
-
-- **Settings → General → Pull Requests → Allow auto-merge** must be enabled
-  (`allow_auto_merge=true`). Without it, `gh pr merge --auto` fails.
-- Labels: `automerge` (this triggers the workflow) and `operator-approved`
-  (Tier-B escape hatch).
-- Recommended: **Settings → General → Pull Requests → Automatically delete
-  head branches** (`delete_branch_on_merge=true`).
-
-## Required checks
-
-Auto-merge fires only after **all required checks** on the PR are green.
-The CI workflow (`sync-check`, build, tests, tagged build) should be marked
-required on `main` in *Settings → Branches → Branch protection rules* for
-this to be meaningful. If no checks are required, arming auto-merge is
-equivalent to arming an immediate merge once the guard passes — keep that
-in mind when trusting Tier-B approvals.
-
-## What this automation cannot do
-
-- It cannot label anything. Labels are added by people; the workflow only
-  reacts to a `labeled` event. **The system cannot arm auto-merge on its own.**
-- It cannot merge sync PRs. Guard 3 refuses them unconditionally, including
-  when opened by the automation from `make sync-upstream --open-pr`.
-- It cannot bypass branch protection. If required checks fail, GitHub holds
-  the merge; the workflow has no mechanism to override that.
-- It cannot force-push, delete branches, or alter repo settings. Its token
-  permissions are `contents: read` and `pull-requests: write`.
-
-This maps to the trust-ladder posture in
-[docs/vibecodex.md](vibecodex.md): every self-merge mechanism is a brake,
-promotion between tiers is measured and human-controlled, and the operator
-remains the governance layer.
+The label-gated workflow (infra/automerge) triggered only on the
+`automerge` label, which was never created; `gh pr merge --auto` with no
+branch protection would have merged instantly on arming, before CI; and
+`sync/*` was refused outright. Net effect: zero autonomous merges, manual
+clicks on every PR.

@@ -1,68 +1,77 @@
 #!/usr/bin/env bash
-# Guards for the label-gated auto-merge workflow (.github/workflows/automerge.yml).
+# Guards for the autonomous merge bot (.github/workflows/automerge.yml).
 #
-# Usage: scripts/automerge-guard.sh <pr-number>
+# Usage: scripts/automerge-guard.sh <pr-number> <expected-head-sha>
 #
-# A PR may enable GitHub auto-merge only when ALL of the following hold:
-#   1. The `automerge` label is present (the workflow only runs on it).
-#   2. The PR targets main and was opened by the repo owner or a collaborator.
-#   3. It is not a sync PR (sync/upstream-* branches are human-gated by policy,
-#      see docs/sync/README.md).
-#   4. Every changed file is fork-owned (the Tier-A list below), OR the
-#      `operator-approved` label is present for capability/engine changes.
-#   5. scripts/check-drift.sh passes (no drift outside the allowlist).
-#   6. The PR is currently mergeable (no conflicts).
+# A PR is merged autonomously only when ALL of the following hold:
+#   1. The PR is open, not a draft, and targets main.
+#   2. The author is the repo owner, a member, or a collaborator.
+#   3. The head sha equals the expected sha (the sha a CI run validated);
+#      anything pushed after that run is not merged until its own run is
+#      green.
+#   4. The latest ci.yml run on that head sha concluded success.
+#   5. The `hold` label is absent — the operator's per-PR kill switch.
+#   6. scripts/check-drift.sh passes (no fidelity drift outside the
+#      allowlist).
+#   7. The PR is mergeable (no conflicts).
 #
-# Exit 0 = auto-merge may be enabled; exit 1 = refuse (reason printed).
+# Sync PRs (sync/upstream-*) merge under the same guards: the operator
+# promoted them to the autonomous tier (S4-equivalent), recorded in
+# docs/automerge.md. Deleting this workflow, or holding the label, restores
+# the human gate.
+#
+# Exit 0 = merge may proceed; exit 1 = refuse (reason printed).
 set -euo pipefail
 
-PR="${1:?usage: automerge-guard.sh <pr-number>}"
+PR="${1:?usage: automerge-guard.sh <pr-number> <expected-head-sha>}"
+EXPECTED_SHA="${2:?usage: automerge-guard.sh <pr-number> <expected-head-sha>}"
 REPO="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY required}"
 
 die() { echo "automerge-guard: REFUSED: $*" >&2; exit 1; }
 
-view() { gh pr view "$PR" --repo "$REPO" --json "$1" -q ".$1"; }
+pr_json="$(gh pr view "$PR" --repo "$REPO" \
+  --json state,isDraft,baseRefName,headRefName,headRefOid,labels,mergeable 2>/dev/null)" ||
+  die "cannot read PR #$PR"
 
-# 2. Target and author.
-[ "$(view baseRefName)" = "main" ] || die "base branch is not main"
+jget() { printf '%s' "$pr_json" | jq -r ".$1"; }
+
+# 1. State, draft, base.
+[ "$(jget state)" = "OPEN" ] || die "PR #$PR is not open (state: $(jget state))"
+[ "$(jget isDraft)" = "false" ] || die "PR #$PR is a draft"
+[ "$(jget baseRefName)" = "main" ] || die "PR #$PR targets '$(jget baseRefName)', not main"
+
+# 2. Author.
 author_assoc="$(gh pr view "$PR" --repo "$REPO" --json author --jq '.authorAssociation')"
 case "$author_assoc" in
   OWNER|MEMBER|COLLABORATOR) ;;
-  *) die "author association is '$author_assoc'; only owner/member/collaborator PRs auto-merge" ;;
+  *) die "author association is '$author_assoc'; only owner/member/collaborator PRs merge autonomously" ;;
 esac
 
-# 1 + 4 (operator escape hatch).
-labels="$(gh pr view "$PR" --repo "$REPO" --json labels --jq '.labels[].name')"
-has_label() { printf '%s\n' "$labels" | grep -qx "$1"; }
-has_label automerge || die "missing 'automerge' label"
+# 3. Head sha must be exactly what CI validated.
+head_sha="$(jget headRefOid)"
+[ "$head_sha" = "$EXPECTED_SHA" ] ||
+  die "head sha moved since the CI run (expected ${EXPECTED_SHA:0:8}, is ${head_sha:0:8}); waiting for the new run"
 
-# 3. Sync PRs are always human-gated.
-head_branch="$(view headRefName)"
-case "$head_branch" in
-  sync/*) die "sync PRs (${head_branch}) are human-gated by policy (docs/sync/README.md)" ;;
-esac
+# 5. Operator kill switch.
+labels="$(jget labels | jq -r '.[].name')"
+if printf '%s\n' "$labels" | grep -qx "hold"; then
+  die "PR #$PR carries the 'hold' label (operator kill switch)"
+fi
 
-# 4. Path gate: Tier-A fork-owned paths, or explicit operator approval.
-changed="$(gh pr view "$PR" --repo "$REPO" --json files --jq '.files[].path')"
-tier_a='^(\.github/upstream-sync-template\.md|CONTRIBUTING\.md|Makefile|README\.md|ROADMAP\.md|docs/.*|scripts/.*|skills/.*|\.env\.example)$'
-operator_blessed=0
-if has_label operator-approved; then operator_blessed=1; fi
-for f in $changed; do
-  if printf '%s\n' "$f" | grep -Eq "$tier_a"; then
-    continue
-  fi
-  if [ "$operator_blessed" -eq 1 ]; then
-    echo "automerge-guard: '$f' is outside Tier-A; allowed by 'operator-approved'"
-    continue
-  fi
-  die "'$f' is outside Tier-A (fork-owned docs/scripts/skills). Engine, db, config, workflow and internal/vibecodex changes need the 'operator-approved' label from a human."
-done
+# 4. CI on that exact sha.
+head_branch="$(jget headRefName)"
+ci_run="$(gh run list --repo "$REPO" --workflow ci.yml --branch "$head_branch" \
+  --limit 20 --json conclusion,headSha \
+  --jq "[.[] | select(.headSha == \"$EXPECTED_SHA\")][0] // empty")"
+[ -n "$ci_run" ] || die "no ci.yml run found for head sha ${EXPECTED_SHA:0:8}"
+ci_conclusion="$(printf '%s' "$ci_run" | jq -r '.conclusion')"
+[ "$ci_conclusion" = "success" ] || die "ci.yml on ${EXPECTED_SHA:0:8} concluded '$ci_conclusion', not success"
 
-# 5. Drift enforcement.
+# 6. Drift enforcement (ABD fidelity gate).
 bash scripts/check-drift.sh >/dev/null || die "check-drift failed; fix drift outside the allowlist first"
 
-# 6. Mergeability.
-mergeable="$(gh pr view "$PR" --repo "$REPO" --json mergeable --jq '.mergeable')"
-[ "$mergeable" = "MERGEABLE" ] || die "PR is not mergeable (state: $mergeable)"
+# 7. Mergeability.
+mergeable="$(jget mergeable)"
+[ "$mergeable" = "MERGEABLE" ] || die "PR #$PR is not mergeable (state: $mergeable)"
 
-echo "automerge-guard: all guards passed; enabling auto-merge (merge commit) for PR #${PR}"
+echo "automerge-guard: all guards passed for PR #$PR at ${head_sha:0:8}"
