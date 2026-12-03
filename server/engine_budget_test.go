@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	pgdb "github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/llmrec"
 	"github.com/Autumn-27/norma/llm"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
+	pgdb "github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/llmrec"
 )
 
 // With the budget env vars unset the engine decides exactly as before (no round

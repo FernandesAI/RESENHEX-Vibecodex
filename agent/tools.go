@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/intercept"
 	acperm "github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
 )
 
 // compactIntents distills intents to {id, summary, state, asset_ids, parents,

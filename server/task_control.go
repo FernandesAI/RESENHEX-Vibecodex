@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 const maxBatchControlIDs = 100

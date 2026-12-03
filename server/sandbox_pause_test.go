@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/sandbox"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 )
 
 func TestSandboxCanceledRunDoesNotPauseTask(t *testing.T) {

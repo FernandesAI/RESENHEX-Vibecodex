@@ -20,16 +20,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Autumn-27/artex/agent"
-	"github.com/Autumn-27/artex/config"
-	"github.com/Autumn-27/artex/db"
-	"github.com/Autumn-27/artex/egress"
-	"github.com/Autumn-27/artex/guard"
-	"github.com/Autumn-27/artex/intercept"
-	"github.com/Autumn-27/artex/notify"
-	"github.com/Autumn-27/artex/sandbox"
 	"github.com/Autumn-27/norma/permission"
 	actool "github.com/Autumn-27/norma/tool"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/agent"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/config"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/egress"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/guard"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/intercept"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/notify"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/sandbox"
 )
 
 // This file implements the custom tool executor (docs/custom-tool-design.md). tools rows

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Autumn-27/artex/chatbridge"
-	"github.com/Autumn-27/artex/db"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/chatbridge"
+	"github.com/FernandesAI/RESENHEX-Vibecodex/db"
 )
 
 // The inbound chat bridge (issue #5): one long-poll loop per registered
