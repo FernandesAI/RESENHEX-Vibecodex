@@ -1,0 +1,55 @@
+name: repo-audit
+
+# Automation fire-drills: the automation stack verifying itself.
+#
+# Every merge-bot incident so far was found by a human noticing "still
+# open" or a red X. This workflow asserts the stack's own invariants on
+# every green ci.yml completion — the one trigger proven to fire in
+# forks — plus every push to main. Read-only: it merges, approves, and
+# comments nothing. See .github/scripts/repo-audit.sh for the drills.
+#
+# The cron is declared best-effort: scheduled workflows do not run in
+# public forks (zero schedule-event runs in this repo's history). It
+# exists for non-fork deployments; the fork-reality matrix is published
+# by drill I4 so a dead cron is declared, never discovered.
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: repo-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    if: >-
+      ${
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        github.event_name == 'push' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'pull_request')
+      }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: fire drills (I1–I5, read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: bash .github/scripts/repo-audit.sh

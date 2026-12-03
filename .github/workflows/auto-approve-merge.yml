@@ -66,7 +66,7 @@ jobs:
       REPO: ${{ github.repository }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -79,9 +79,13 @@ jobs:
           elif [[ "${{ github.event_name }}" == "pull_request" ]]; then
             echo "prs=${{ github.event.pull_request.number }}" >> "$GITHUB_OUTPUT"
           else
-            # workflow_run: take the first associated PR (there is always one for ci)
-            PR_NUM=$(gh run view "${{ github.event.workflow_run.id }}" \
-              --json pullRequests --jq '.pullRequests[0].number')
+            # workflow_run: resolve the PR by the triggering head branch
+            # (gh run view has no pullRequests field; the old probe failed
+            # on every workflow_run — see issue #31, drill I1). An empty
+            # result (branch already merged) means nothing to evaluate.
+            PR_NUM=$(gh pr list --repo "$REPO" --state open \
+              --head "${{ github.event.workflow_run.head_branch }}" \
+              --json number --jq '.[0].number // empty')
             echo "prs=$PR_NUM" >> "$GITHUB_OUTPUT"
           fi
 

@@ -71,7 +71,7 @@ repo_context() {
 
 post_comment() { # $1 = issue or PR number, $2 = markdown text
   { echo "$2"; echo; echo "$FOOTER"; } > /tmp/bot-comment.md
-  if gh issue view "$1" --json pull_request --jq '.pull_request' | grep -q .; then
+  if gh api "repos/$repo/issues/$1" --jq '.pull_request.url' 2>/dev/null | grep -q .; then
     gh pr comment "$1" --body-file /tmp/bot-comment.md
   else
     gh issue comment "$1" --body-file /tmp/bot-comment.md

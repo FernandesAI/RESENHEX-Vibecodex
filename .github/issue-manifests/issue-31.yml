@@ -1,0 +1,27 @@
+<!-- ac-manifest -->
+```ac
+- id: audit-script-exists
+  check: test -f .github/scripts/repo-audit.sh
+  expect: exit 0
+- id: audit-script-syntax
+  check: bash -n .github/scripts/repo-audit.sh
+  expect: exit 0
+- id: audit-workflow-declared
+  check: grep -q "repo-audit" .github/workflows/repo-audit.yml
+  expect: exit 0
+- id: approve-merge-resolve-uses-head-branch
+  check: grep -q "workflow_run.head_branch" .github/workflows/auto-approve-merge.yml
+  expect: exit 0
+- id: approve-merge-no-phantom-field
+  check: "! grep -q 'pullRequests' .github/workflows/auto-approve-merge.yml"
+  expect: exit 0
+- id: bot-sh-pr-detection-fixed
+  check: "! grep -q -- '--json pull_request' .github/scripts/bot.sh"
+  expect: exit 0
+- id: drift-sigpipe-fixed
+  check: "! grep -q '| head -n' scripts/check-drift.sh"
+  expect: exit 0
+- id: shellcheck-covers-audit
+  check: grep -q "repo-audit.sh" .github/workflows/ci.yml
+  expect: exit 0
+```
