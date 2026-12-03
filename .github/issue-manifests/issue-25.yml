@@ -1,0 +1,15 @@
+<!-- ac-manifest -->
+```ac
+- id: sweep-evaluates-all-open-prs
+  check: grep -q 'all_open=' .github/scripts/automerge-sweep.sh
+  expect: exit 0
+- id: sweep-keeps-trigger-priority
+  check: grep -q 'trigger_branch_prs' .github/scripts/automerge-sweep.sh
+  expect: exit 0
+- id: sweep-syntax
+  check: bash -n .github/scripts/automerge-sweep.sh
+  expect: exit 0
+- id: docs-cover-full-sweep
+  check: grep -q "sweeps every" docs/automerge.md
+  expect: exit 0
+```

@@ -9,9 +9,15 @@ label-gated design never fired, and manual merges were the bottleneck.
 ## How it works
 
 1. **Trigger.** When the repo's `ci.yml` completes for a `pull_request`
-   run — success only — the bot evaluates that PR. A scheduled sweep every
-   20 minutes catches PRs whose CI finished before the bot existed, re-runs,
-   and missed events. `workflow_dispatch` evaluates one PR on demand.
+   run — success only — the bot evaluates that PR **and then sweeps every
+   open non-draft PR** (trigger PR first). The full sweep is deliberate:
+   the scheduled 20-minute sweep does not fire in public forks (GitHub runs
+   no cron there), and a trigger-branch-only evaluation would strand
+   already-green PRs whenever the guard or sweep script changes on main
+   (issue #25). Any green CI completion therefore re-evaluates everyone —
+   the bot is self-healing without cron. `workflow_dispatch` evaluates one
+   PR on demand; keep the cron for forks where scheduled workflows are
+   enabled.
 2. **Guards.** `scripts/automerge-guard.sh <pr> <head-sha>` must pass ALL of:
    - PR is open, not a draft, and targets `main`;
    - author is the repo owner, a member, or a collaborator — or the head
