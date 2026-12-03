@@ -48,6 +48,11 @@ scripts/drift-allowlist.txt
 scripts/automerge-guard.sh
 docs/automerge.md
 
+# Verified Closure issue-solver (introduced by the infra/verified-closure PR).
+scripts/issue-solver.sh
+docs/solver/**
+.github/issue-manifests/**
+
 # Upstream files that carry only FORK-001's mechanical rename edits
 # (binary name, cmd path, image title); justified in the PR-002 body.
 docs/OPS.md

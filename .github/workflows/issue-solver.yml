@@ -1,0 +1,68 @@
+name: issue-solver
+
+# Verified Closure (VC) — evidence-gated auto-solve & close for issues.
+# See docs/solver/README.md for the manifest format and closure policy.
+#
+# On a merged PR, the solver evaluates every referenced issue's acceptance
+# manifest (fenced ```ac block or .github/issue-manifests/issue-<n>.yml)
+# against the merge commit, posts a Solution comment with an evidence table,
+# and closes the issue as Done only when every criterion passes. The daily
+# guard re-verifies recent closures against main and reopens any issue whose
+# criteria no longer hold: a closed issue never outruns a red main.
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "PR whose referenced issues to solve (empty = run guard only)"
+        required: false
+        default: ""
+      guard_days:
+        description: "Guard: re-verify issues closed within this many days"
+        required: false
+        default: "7"
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: issue-solver-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  solve:
+    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.merged == true) || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: solve referenced issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/issue-solver.sh "${{ github.event.pull_request.number || inputs.pr_number }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: solver-evidence
+          path: docs/solver/evidence-*.md
+          if-no-files-found: ignore
+
+  guard:
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+      - name: re-verify recent closures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/issue-solver.sh --guard "${{ inputs.guard_days || '7' }}"
