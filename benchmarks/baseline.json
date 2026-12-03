@@ -1,0 +1,16 @@
+{
+  "expected_pass": [
+    "http_basic_auth",
+    "http_cookie_flow",
+    "http_get_ok",
+    "http_json_api",
+    "http_redirect",
+    "http_user_agent",
+    "iam_allow",
+    "iam_deny",
+    "identity_authorized_call",
+    "identity_token_grant",
+    "service_enum_closed_port",
+    "service_enum_open_port"
+  ]
+}

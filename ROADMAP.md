@@ -36,12 +36,14 @@ README/ROADMAP/docs present.
 **PR-002** — Upstream sync automation. A `Makefile` target and CI job that
 rebases the fork's `main` onto `BaaRai/ARTEX:main` and surfaces conflicts in
 `docs/migration.md`. *Acceptance:* a simulated upstream commit rebases
-cleanly or reports a precise conflict list.
+cleanly or reports a precise conflict list. **Delivered** (three-way merge
+sync, drift enforcement, sync PR automation).
 
 **PR-003** — Benchmark harness. A reproducible corpus of goals
 (HTTP-heavy, service-enumeration, cloud-IAM, identity) with per-primitive
 pass/fail. *Acceptance:* the harness runs green on upstream ARTEX; the
-fork's stubs do not regress it.
+fork's stubs do not regress it. **Delivered** (`benchmarks/` — stdlib-only
+corpus, see `docs/bench.md`).
 
 ## Phase 1 — Contracts and auction (weeks 3–10)
 
