@@ -1,0 +1,21 @@
+<!-- ac-manifest -->
+```ac
+- id: ci-completion-trigger
+  check: grep -q "workflow_run" .github/workflows/automerge.yml
+  expect: exit 0
+- id: schedule-sweep
+  check: grep -q "schedule" .github/workflows/automerge.yml
+  expect: exit 0
+- id: hold-kill-switch
+  check: grep -q "hold" scripts/automerge-guard.sh
+  expect: exit 0
+- id: no-label-gate
+  check: bash -c '! grep -q "has_label automerge" scripts/automerge-guard.sh'
+  expect: exit 0
+- id: guard-refuses-unknown-pr
+  check: GITHUB_REPOSITORY=FernandesAI/RESENHEX-Vibecodex bash scripts/automerge-guard.sh 999999 0000000000000000000000000000000000000000
+  expect: contains REFUSED
+- id: workflow-syntax
+  check: bash -n scripts/automerge-guard.sh
+  expect: exit 0
+```

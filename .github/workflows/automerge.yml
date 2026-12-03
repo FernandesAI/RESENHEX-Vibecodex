@@ -1,52 +1,71 @@
 name: automerge
 
-# Label-gated, CI-gated auto-merge for fork-owned PRs.
+# Autonomous merge bot (operator-delegated, S4-equivalent).
 #
-# Enabling is deliberately two-step: a human adds the `automerge` label;
-# this workflow runs the guards in scripts/automerge-guard.sh and, only if
-# they pass, arms GitHub auto-merge. GitHub then merges the PR itself once
-# every required check is green. The system cannot arm auto-merge on its
-# own: labels are added by people.
+# Replaces the label-gated design that never fired (issue #21): the
+# `automerge` label did not exist, arming `--auto` without branch protection
+# merged before CI finished, and sync PRs were refused outright.
 #
-# Sync PRs (sync/upstream-*) are always refused here — they stay
-# human-gated per docs/sync/README.md, matching the trust ladder's rule
-# that a human gate remains until the S4 Self-Merge Pipeline exists.
+# Design:
+#   - Triggers when the repo's ci.yml workflow completes for a pull_request
+#     run, plus a scheduled sweep that catches PRs whose CI completed
+#     before this workflow existed, re-runs, and missed events.
+#   - For each candidate PR, scripts/automerge-guard.sh verifies the full
+#     guard set (open, non-draft, trusted author, head sha == CI-validated
+#     sha, ci.yml success on that sha, no `hold` label, drift clean,
+#     mergeable) and the bot merges with a merge commit.
+#   - Every autonomous merge leaves a receipt comment (sha, CI run link);
+#     a PR whose CI failed gets a one-time refusal notice. Quiet refusals
+#     (draft, hold, conflicts, drift) are normal states, not noise.
+#   - Brakes: the `hold` label (per-PR kill switch, self-bootstrapped),
+#     single-flight concurrency, and the workflow itself. See
+#     docs/automerge.md.
 
 on:
-  pull_request:
-    types: [labeled]
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+  schedule:
+    - cron: "*/20 * * * *"
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Evaluate a single PR instead of sweeping all open PRs"
+        required: false
+        default: ""
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
+  actions: read
 
 concurrency:
-  group: automerge-${{ github.event.pull_request.number || 'manual' }}
+  group: automerge
   cancel-in-progress: false
 
 jobs:
-  arm:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'automerge' }}
+  sweep:
+    if: >-
+      ${{
+        github.event_name == 'schedule' ||
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'pull_request')
+      }}
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      CANDIDATES: ${{ github.event.inputs.pr_number }}
+      TRIGGER_PR_BRANCH: ${{ github.event.workflow_run.head_branch }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - name: run auto-merge guards
-        id: guard
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git config user.name "vibecodex-automerge"
-          git config user.email "noreply@users.noreply.github.com"
-          bash scripts/automerge-guard.sh "${{ github.event.pull_request.number }}"
-      - name: arm auto-merge (merge commit, after all checks pass)
-        if: steps.guard.outcome == 'success'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh pr merge --auto --merge \
-            --repo "${{ github.repository }}" \
-            "${{ github.event.pull_request.number }}"
-          echo "armed: GitHub will merge PR #${{ github.event.pull_request.number }} when all required checks pass"
+
+      - name: bootstrap the hold label (operator kill switch)
+        run: gh label create hold --repo "$REPO" --color F9D0C4 --description "Autonomous merge paused for this PR" 2>/dev/null || true
+
+      - name: evaluate candidates (guard, then merge)
+        run: bash .github/scripts/automerge-sweep.sh

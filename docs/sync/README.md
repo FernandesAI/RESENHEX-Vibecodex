@@ -126,8 +126,12 @@ it, with a one-line justification in the PR body. CI will fail on any
 fork-only path that is not registered, so the list stays an accurate map of
 what the fork owns.
 
-## Sync PRs are human-gated
+## Sync PRs are autonomously merged (S4-equivalent)
 
-Sync PRs are merged by the operator — or, after Phase 8, by the Self-Merge
-Pipeline at S4. They are never merged by an autonomous producer: a sync PR
-is exactly the kind of change that should pass through a human gate.
+Sync PRs merge under the autonomous merge bot's full guard set (CI green on
+the exact head sha, drift clean, mergeable, no `hold` label — see
+[docs/automerge.md](../docs/automerge.md)). The operator promoted them from
+the original human gate (issue #21): sync content is reviewed by
+construction (a merge of upstream, drift-gated), and the gate was the
+operational bottleneck. Add `hold` to a sync PR to pause it; delete the
+automerge workflow to restore the human gate globally.
