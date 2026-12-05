@@ -25,7 +25,7 @@ set -euo pipefail
 
 REPO="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY required}"
 DRY=0
-MODE=pr
+MODE="pr"
 ARG=""
 for a in "$@"; do
   case "$a" in
@@ -194,7 +194,8 @@ solve_issue() {
     fi
   fi
 
-  local evid="$EVID_DIR/evidence-${n}-$(git rev-parse --short HEAD).md"
+  local evid
+  evid="$EVID_DIR/evidence-${n}-$(git rev-parse --short HEAD).md"
   {
     echo "# Evidence — issue #$n @ $(git rev-parse HEAD)"
     echo

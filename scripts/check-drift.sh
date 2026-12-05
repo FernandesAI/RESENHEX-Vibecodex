@@ -145,7 +145,7 @@ if [ "$pending_count" -eq 0 ]; then
   echo "(none)" >> "$report"
 else
   echo "  ${pending_count} commit(s) not yet absorbed (informational, never fails):"
-  git log --format='    %h %s' "$ABSORBED..$UPSTREAM_SHA" | head -n "$PENDING_SUBJECTS"
+  git log -n "$PENDING_SUBJECTS" --format='    %h %s' "$ABSORBED..$UPSTREAM_SHA"
   if [ "$pending_count" -gt "$PENDING_SUBJECTS" ]; then
     echo "    … and $((pending_count - PENDING_SUBJECTS)) more"
   fi
@@ -153,7 +153,7 @@ else
   echo "  ${pending_files} file(s) affected; run: make sync-upstream"
   {
     echo "${pending_count} upstream commit(s) pending:"
-    git log --format='- %h %s' "$ABSORBED..$UPSTREAM_SHA" | head -n "$PENDING_SUBJECTS"
+    git log -n "$PENDING_SUBJECTS" --format='- %h %s' "$ABSORBED..$UPSTREAM_SHA"
     echo "${pending_files} file(s) affected; run: make sync-upstream"
   } >> "$report"
 fi
